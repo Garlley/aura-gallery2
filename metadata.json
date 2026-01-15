@@ -1,0 +1,7 @@
+{
+  "name": "AuraGallery - Art Showcase",
+  "description": "A sophisticated Pinterest-style gallery for digital drawings, featuring an AI-powered 'Aura Analysis' using Gemini.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
