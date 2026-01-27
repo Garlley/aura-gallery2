@@ -340,46 +340,63 @@ const App = () => {
         ))}
       </div>
 
-      <main className="max-w-7xl mx-auto px-6 pb-20 masonry-grid">
+      <main className="max-w-7xl mx-auto px-6 pb-20">
         {!loading && list.length === 0 && (
-          <div className="col-span-full py-20 opacity-20 text-center font-black uppercase tracking-[0.3em] text-[10px]">
+          <div className="py-20 opacity-20 text-center font-black uppercase tracking-[0.3em] text-[10px]">
              No hay obras manifestadas en este plano.
           </div>
         )}
-        {list.map((d, i) => {
-          const aura = AURA_TYPES.find(a => a.label === (d?.aura_type ?? 'Dorada')) || AURA_TYPES[0];
-          const isOwner = session?.user?.id === d?.user_id;
-          const hasLiked = d?.user_has_liked;
+        
+        {/* GRID DE 3-4 COLUMNAS SEGÚN DISEÑO SOLICITADO */}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">
+          {list.map((d, i) => {
+            const aura = AURA_TYPES.find(a => a.label === (d?.aura_type ?? 'Dorada')) || AURA_TYPES[0];
+            const isOwner = session?.user?.id === d?.user_id;
+            const hasLiked = d?.user_has_liked;
 
-          return (
-            <div key={d?.id || i} onClick={() => setSelected(d)} className={`masonry-item group relative rounded-[2.5rem] overflow-hidden border-2 ${aura.border} cursor-pointer transition-all hover:-translate-y-2 duration-500 shadow-2xl bg-zinc-900`}>
-              <img src={d?.url_imagen} className="w-full object-cover transition-transform duration-700 group-hover:scale-110" loading="lazy" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent opacity-0 group-hover:opacity-100 transition-all p-8 flex flex-col justify-end">
-                <p className="text-[9px] font-black uppercase tracking-[0.3em] mb-2" style={{color: aura.hex}}>Aura {d?.aura_type || 'Dorada'}</p>
-                <h3 className="font-black uppercase text-xl truncate text-white leading-none tracking-tighter mb-1">{d?.titulo || 'Obra'}</h3>
-                
-                <p className="text-[11px] font-black text-indigo-400 uppercase tracking-widest mb-3 animate-pulse">@{d?.autor || 'Anónimo'}</p>
-                
-                <div className="flex items-center gap-3">
-                  <span className={`text-[10px] font-black flex items-center gap-1.5 uppercase tracking-widest px-3 py-1.5 rounded-full backdrop-blur-md transition-colors ${hasLiked ? 'bg-pink-600 text-white' : 'bg-white/10 text-white'}`}>
-                    {hasLiked ? '❤️' : '🤍'} {d?.likes_count || 0}
-                  </span>
+            return (
+              <div 
+                key={d?.id || i} 
+                onClick={() => setSelected(d)} 
+                className={`group relative flex flex-col rounded-xl overflow-hidden border-2 ${aura.border} cursor-pointer transition-all hover:-translate-y-2 duration-300 shadow-xl bg-zinc-900 h-full`}
+              >
+                {/* IMAGEN DE TAMAÑO FIJO (250PX) */}
+                <div className="h-[250px] w-full overflow-hidden bg-black">
+                  <img 
+                    src={d?.url_imagen} 
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
+                    loading="lazy" 
+                  />
+                </div>
+
+                {/* IDENTIDAD DEL ARTISTA VISIBLE DEBAJO DE LA IMAGEN */}
+                <div className="p-4 flex flex-col flex-1">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <h3 className="font-black uppercase text-sm truncate text-white leading-tight tracking-tight">{d?.titulo || 'Obra'}</h3>
+                      <p className="text-[11px] font-black text-indigo-400 uppercase tracking-widest mt-1">@{d?.autor || 'Anónimo'}</p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                       <button onClick={(e) => handleLike(e, d?.id)} className={`p-1.5 rounded-lg transition-colors ${hasLiked ? 'text-pink-500' : 'text-zinc-500 hover:text-white'}`}>
+                          {hasLiked ? '❤️' : '🤍'}
+                       </button>
+                       <span className="text-[10px] font-bold text-zinc-400">{d?.likes_count || 0}</span>
+                    </div>
+                  </div>
+                  
+                  <div className="mt-auto pt-3 border-t border-zinc-800/50 flex justify-between items-center">
+                    <span className="text-[8px] font-black uppercase tracking-widest text-zinc-500" style={{color: aura.hex}}>Aura {d?.aura_type}</span>
+                    {isOwner && (
+                      <button onClick={(e) => handleDelete(e, d?.id)} className="text-zinc-600 hover:text-red-500 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-              
-              <div className="absolute top-6 left-6 z-20 flex gap-2">
-                <button onClick={(e) => handleLike(e, d?.id)} className={`backdrop-blur-md border border-white/20 p-3 rounded-2xl opacity-0 group-hover:opacity-100 transition-all active:scale-75 shadow-xl ${hasLiked ? 'bg-pink-600 text-white' : 'bg-white/10 text-white hover:bg-pink-500'}`}>
-                  {hasLiked ? '❤️' : '🤍'}
-                </button>
-                {isOwner && (
-                  <button onClick={(e) => handleDelete(e, d?.id)} className="bg-white/10 backdrop-blur-md border border-white/20 p-3 rounded-2xl opacity-0 group-hover:opacity-100 transition-all active:scale-75 hover:bg-red-600 hover:border-red-500 text-white shadow-xl">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </main>
 
       {/* Modal Detalle de la Obra */}
@@ -404,13 +421,12 @@ const App = () => {
                   "{selectedAuthor?.bio || 'Este artista prefiere que su aura hable por sí misma.'}"
                 </p>
                 
-                {/* BOTÓN PÚBLICO DE COMISIÓN (WhatsApp del Artista) */}
                 {selectedAuthor?.whatsapp && (
                   <a 
                     href={`https://wa.me/${selectedAuthor.whatsapp.replace(/\D/g,'')}`} 
                     target="_blank" 
                     rel="noreferrer"
-                    className="flex items-center justify-center gap-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white py-4 rounded-2xl text-[10px] font-black uppercase tracking-[0.15em] transition-all active:scale-95 shadow-lg shadow-emerald-600/10 text-center animate-in slide-in-from-bottom-2 duration-500"
+                    className="flex items-center justify-center gap-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white py-4 rounded-2xl text-[10px] font-black uppercase tracking-[0.15em] transition-all active:scale-95 shadow-lg shadow-emerald-600/10 text-center"
                   >
                     Comisionar a @{selectedAuthor?.username || selected?.autor || 'Artista'}
                   </a>
