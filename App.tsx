@@ -110,6 +110,7 @@ const App = () => {
   const [comments, setComments] = useState<any[]>([]);
   const [commentText, setCommentText] = useState("");
   const [upLoading, setUpLoading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   
   const [profData, setProfData] = useState({ username: '', bio: '', whatsapp: '' });
   const [drawData, setDrawData] = useState({ titulo: '', desc: '', aura: 'Dorada' });
@@ -260,6 +261,23 @@ const App = () => {
     }
   };
 
+  const closeUploadModal = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+    setIsUploadOpen(false);
+    setFiles(prev => ({ ...prev, draw: null }));
+    setDrawData({ titulo: '', desc: '', aura: 'Dorada' });
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setFiles(prev => ({ ...prev, draw: file }));
+      setPreviewUrl(URL.createObjectURL(file));
+    }
+  };
+
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session?.user?.id || !files.draw) return;
@@ -283,9 +301,7 @@ const App = () => {
 
       if (res.ok) {
         loadData();
-        setIsUploadOpen(false);
-        setFiles({ avatar: null, draw: null });
-        setDrawData({ titulo: '', desc: '', aura: 'Dorada' });
+        closeUploadModal();
       }
     } catch (err) { 
       console.error("Error subida:", err); 
@@ -347,7 +363,6 @@ const App = () => {
           </div>
         )}
         
-        {/* GRID DE 3-4 COLUMNAS SEGÚN DISEÑO SOLICITADO */}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">
           {list.map((d, i) => {
             const aura = AURA_TYPES.find(a => a.label === (d?.aura_type ?? 'Dorada')) || AURA_TYPES[0];
@@ -360,7 +375,6 @@ const App = () => {
                 onClick={() => setSelected(d)} 
                 className={`group relative flex flex-col rounded-xl overflow-hidden border-2 ${aura.border} cursor-pointer transition-all hover:-translate-y-2 duration-300 shadow-xl bg-zinc-900 h-full`}
               >
-                {/* IMAGEN DE TAMAÑO FIJO (250PX) */}
                 <div className="h-[250px] w-full overflow-hidden bg-black">
                   <img 
                     src={d?.url_imagen} 
@@ -369,7 +383,6 @@ const App = () => {
                   />
                 </div>
 
-                {/* IDENTIDAD DEL ARTISTA VISIBLE DEBAJO DE LA IMAGEN */}
                 <div className="p-4 flex flex-col flex-1">
                   <div className="flex justify-between items-start mb-2">
                     <div>
@@ -399,7 +412,6 @@ const App = () => {
         </div>
       </main>
 
-      {/* Modal Detalle de la Obra */}
       {selected && (
         <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-4 overflow-y-auto" onClick={() => setSelected(null)}>
           <div className="bg-zinc-900 w-full max-w-5xl rounded-[3rem] overflow-hidden flex flex-col lg:flex-row border border-zinc-800 shadow-2xl animate-in zoom-in-95 duration-300" onClick={e => e.stopPropagation()}>
@@ -518,15 +530,26 @@ const App = () => {
         </div>
       )}
 
+      {/* Modal de Manifestación Mejorado */}
       {isUploadOpen && (
         <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-2xl flex items-center justify-center p-4">
           <form onSubmit={handleUpload} className="bg-zinc-900 p-10 rounded-[3rem] w-full max-w-lg border border-zinc-800 space-y-6 animate-in zoom-in-95 duration-200 shadow-2xl">
             <h2 className="text-3xl font-black uppercase text-white tracking-tighter text-center">Manifestar Arte</h2>
             <div className="space-y-5">
-              <label className="block bg-zinc-950 border-4 border-dashed border-zinc-800 p-10 rounded-[2.5rem] text-center cursor-pointer hover:border-indigo-600 transition-all shadow-inner group">
-                <input type="file" required className="hidden" accept="image/*" onChange={e => setFiles({...files, draw: e.target.files?.[0] || null})} />
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600 group-hover:text-indigo-400">{files.draw ? files.draw.name : "Seleccionar Archivo"}</span>
+              <label className="relative block bg-zinc-950 border-4 border-dashed border-zinc-800 rounded-[2.5rem] text-center cursor-pointer hover:border-indigo-600 transition-all shadow-inner group overflow-hidden h-64 flex items-center justify-center">
+                <input type="file" required className="hidden" accept="image/*" onChange={handleFileChange} />
+                {previewUrl ? (
+                  <img src={previewUrl} className="absolute inset-0 w-full h-full object-contain p-4 animate-in fade-in duration-500" />
+                ) : (
+                  <div className="flex flex-col items-center gap-3">
+                    <svg className="w-8 h-8 text-zinc-700 group-hover:text-indigo-400 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-600 group-hover:text-indigo-400">Seleccionar Visión</span>
+                  </div>
+                )}
               </label>
+              
               <input value={drawData.titulo} onChange={e => setDrawData({...drawData, titulo: e.target.value})} required className="w-full bg-black border border-zinc-800 p-5 rounded-2xl text-sm text-white focus:border-indigo-600 outline-none font-bold shadow-inner" placeholder="Título de la Obra" />
               <select value={drawData.aura} onChange={e => setDrawData({...drawData, aura: e.target.value})} className="w-full bg-black border border-zinc-800 p-5 rounded-2xl text-sm text-white focus:border-indigo-600 outline-none cursor-pointer">
                 {AURA_TYPES.map(a => <option key={a.label} className="bg-zinc-900">{a.label}</option>)}
@@ -534,8 +557,10 @@ const App = () => {
               <textarea value={drawData.desc} onChange={e => setDrawData({...drawData, desc: e.target.value})} className="w-full bg-black border border-zinc-800 p-5 rounded-2xl text-sm text-white h-24 focus:border-indigo-600 outline-none resize-none shadow-inner" placeholder="Descripción de la visión..." />
             </div>
             <div className="flex gap-4">
-              <button type="button" onClick={() => setIsUploadOpen(false)} className="flex-1 text-[10px] font-black uppercase text-zinc-500 hover:text-white transition-colors">Cerrar</button>
-              <button type="submit" disabled={upLoading} className="flex-1 bg-indigo-600 py-4 rounded-2xl font-black text-[10px] uppercase text-white shadow-lg shadow-indigo-600/20 active:scale-95 transition-all">{upLoading ? 'Manifestando...' : 'Publicar'}</button>
+              <button type="button" onClick={closeUploadModal} className="flex-1 text-[10px] font-black uppercase text-zinc-500 hover:text-white transition-colors">Cerrar</button>
+              <button type="submit" disabled={upLoading} className="flex-1 bg-indigo-600 py-4 rounded-2xl font-black text-[10px] uppercase text-white shadow-lg shadow-indigo-600/20 active:scale-95 transition-all">
+                {upLoading ? 'Manifestando...' : 'Publicar'}
+              </button>
             </div>
           </form>
         </div>
